@@ -12,6 +12,7 @@
 <p>Learn the words, learn the rules, then play your way up.</p>
 <a class="cont" id="cont" href="#" style="display:none"></a>
 </div>
+<div id="ee-inst" style="display:none;position:relative;margin:14px 0 0;padding:14px 44px 14px 16px;border-radius:20px;background:rgba(255,255,255,.95);color:#2b2466;box-shadow:0 8px 22px rgba(0,0,0,.22);text-align:left"><div style="font-weight:900;font-size:17px">📲 Add Easy English to your phone</div><div id="ee-inst-t" style="font-size:14px;margin-top:4px;color:#4a4580"></div><button id="ee-inst-b" type="button" style="display:none;margin-top:10px;border:0;border-radius:999px;padding:10px 20px;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(135deg,#ff6a3d,#d6336c);cursor:pointer">Install app</button><button id="ee-inst-x" type="button" aria-label="Close" style="position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;line-height:1;color:#6b6699;cursor:pointer">×</button></div>
 <a href="quizrev.html" style="display:block;text-decoration:none;color:#fff;border-radius:26px;padding:22px 20px;margin:14px 0;background:linear-gradient(135deg,#ff6a3d,#d6336c 55%,#6a4cff);box-shadow:0 10px 26px rgba(0,0,0,.28)"><div style="font-size:44px;line-height:1">📚</div><div style="font-size:28px;font-weight:900;margin-top:6px">Quiz Revision</div><div style="font-size:15px;opacity:.95;margin-top:2px">English OL and English AL · tap to start</div></a>
 <div class="cdwrap" style="margin-top:6px"><h2>⏳ Exam countdown</h2><div id="cd"></div></div>
 <div class="grid2">
@@ -30,4 +31,17 @@
 <div class="panel"><h2>How it works</h2>
 <ul class="pts"><li>📖 Read the short summary of each lesson.</li><li>🎯 Solve the sets, 10 questions each.</li><li>🔓 Answer all 10 correctly to unlock the next set.</li><li>⭐ Your progress is saved on this phone or computer.</li></ul></div>
 </div>
-<script src="app.js"></script><script>EE.header();EE.greet();EE.countdown("#cd");try{var L=localStorage.getItem("ee_last");if(L){var p=L.split("|");var c=document.getElementById("cont");c.href=p[0];c.textContent="▶ Continue: "+p[1];c.style.display="inline-block"}}catch(e){}</script><script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script></body></html>
+<script src="app.js"></script><script>EE.header();EE.greet();EE.countdown("#cd");try{var L=localStorage.getItem("ee_last");if(L){var p=L.split("|");var c=document.getElementById("cont");c.href=p[0];c.textContent="▶ Continue: "+p[1];c.style.display="inline-block"}}catch(e){}</script><script>(function(){var box=document.getElementById("ee-inst");if(!box)return;var K="ee_inst_x",ev=null;
+try{if(localStorage.getItem(K))return}catch(e){}
+if(window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone)return;
+var t=document.getElementById("ee-inst-t"),b=document.getElementById("ee-inst-b");
+function show(){box.style.display="block"}
+document.getElementById("ee-inst-x").onclick=function(){box.style.display="none";try{localStorage.setItem(K,"1")}catch(e){}};
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();ev=e;t.textContent="Open it like an app, straight from your home screen.";b.style.display="inline-block";show()});
+b.onclick=function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(){ev=null;box.style.display="none"})};
+window.addEventListener("appinstalled",function(){box.style.display="none"});
+var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+if(ios&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua)){t.textContent="Tap Share, then Add to Home Screen.";show()}
+else if(ios){t.textContent="Open this page in Safari, then tap Share and Add to Home Screen.";show()}
+})()</script>
+<script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script></body></html>
