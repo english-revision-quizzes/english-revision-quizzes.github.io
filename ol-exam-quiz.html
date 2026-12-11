@@ -12,6 +12,7 @@
 .opt:hover{border-color:#b9b2ea}
 .opt input{width:19px;height:19px;accent-color:#5b3df5;margin:0}
 .opt.on{border-color:#5b3df5;background:#f4f2ff}
+.warn:empty{display:none}
 .warn{color:#c0392b;font-size:14px;font-weight:700;margin-top:4px;min-height:0}
 .card label.nm{font-weight:700;display:block;margin-bottom:8px}
 .card input[type=text]{width:100%;box-sizing:border-box;font:inherit;padding:11px 12px;border:2px solid #e4e1f5;border-radius:10px}
@@ -67,6 +68,7 @@ form.addEventListener('submit',function(e){
   e.preventDefault();
   var ok=true,first=null;
   var nm=document.getElementById('sname');
+  nm.addEventListener('input',function(){document.getElementById('wname').textContent=''});
   var wn=document.getElementById('wname');
   if(!nm.value.trim()){wn.textContent='Please write your name.';ok=false;first=first||nm}else wn.textContent='';
   document.querySelectorAll('.card.q').forEach(function(c){
