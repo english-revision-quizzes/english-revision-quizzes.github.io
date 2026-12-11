@@ -21,11 +21,15 @@
 .done .big{font-size:52px}
 .note{display:none;background:#fff8e6;border:2px solid #f0c36d;color:#7a5b00;border-radius:10px;padding:12px 14px;font-weight:700;margin-top:14px}
 .subrow{text-align:center;margin:18px 0 30px}
+#abox{width:100%;box-sizing:border-box;font:15px/1.5 inherit;font-family:inherit;padding:11px 12px;border:2px solid #e4e1f5;border-radius:10px;background:#faf9ff;color:#1b1b3a;resize:none;margin:10px 0 12px}
+#abox:focus{outline:none;border-color:#5b3df5}
+.hint{font-size:14px;color:#4a4580;margin:10px 0 0}
+.hint b{color:#7a5b00}
 </style></head><body>
 <div class="wrap" style="max-width:760px">
 <div class="card hd"><h1>Grade 10 English (OL) Quiz &#9999;&#65039;</h1>
 <p>15 questions &middot; Units 2, 3 and 4</p>
-<p>Write your full name, answer every question, then press <b>Submit</b> at the end. Each question is 1 mark.</p></div>
+<p>Write your full name, answer every question, then press <b>Submit</b> at the end. Each question is 1 mark.</p><p>After you finish, copy your answers and send them to your teacher in one WhatsApp message. This page does not save or send your answers anywhere.</p></div>
 <form id="quiz" novalidate>
 <div class="card"><label class="nm" for="sname">Your full name</label><input type="text" id="sname" maxlength="60" autocomplete="name" placeholder="Type your full name"><div class="warn" id="wname"></div></div>
 <div class="card q" data-n="1" data-two="1"><p class="qs"><b>1.</b> Select TWO answers. Cutting down forests without planting new trees leads to the depletion of natural resources. The synonyms of &quot;depletion&quot; are ............ and ............ . <span class="req">Choose two</span></p><label class="opt" for="q1o0"><input type="checkbox" name="q1" value="increase" id="q1o0"><span>increase</span></label><label class="opt" for="q1o1"><input type="checkbox" name="q1" value="exhaustion" id="q1o1"><span>exhaustion</span></label><label class="opt" for="q1o2"><input type="checkbox" name="q1" value="supply" id="q1o2"><span>supply</span></label><label class="opt" for="q1o3"><input type="checkbox" name="q1" value="draining" id="q1o3"><span>draining</span></label><label class="opt" for="q1o4"><input type="checkbox" name="q1" value="growth" id="q1o4"><span>growth</span></label><div class="warn" id="w1"></div></div>
@@ -44,13 +48,15 @@
 <div class="card q" data-n="14" data-two="0"><p class="qs"><b>14.</b> They decided ............ to the museum during the holiday.</p><label class="opt" for="q14o0"><input type="radio" name="q14" value="going" id="q14o0"><span>going</span></label><label class="opt" for="q14o1"><input type="radio" name="q14" value="to go" id="q14o1"><span>to go</span></label><label class="opt" for="q14o2"><input type="radio" name="q14" value="goes" id="q14o2"><span>goes</span></label><label class="opt" for="q14o3"><input type="radio" name="q14" value="gone" id="q14o3"><span>gone</span></label><div class="warn" id="w14"></div></div>
 <div class="card q" data-n="15" data-two="0"><p class="qs"><b>15.</b> Before you make an important decision, you should reflect ............ your choices.</p><label class="opt" for="q15o0"><input type="radio" name="q15" value="at" id="q15o0"><span>at</span></label><label class="opt" for="q15o1"><input type="radio" name="q15" value="across" id="q15o1"><span>across</span></label><label class="opt" for="q15o2"><input type="radio" name="q15" value="from" id="q15o2"><span>from</span></label><label class="opt" for="q15o3"><input type="radio" name="q15" value="on" id="q15o3"><span>on</span></label><div class="warn" id="w15"></div></div>
 <div class="subrow"><button type="submit" class="btn">Submit</button></div>
-<div class="note" id="note"></div>
 </form>
-<div class="card done" id="done"><div class="big">&#127881;</div><h2>Thank you!</h2><p>Your answers were sent.</p></div>
+<div class="card" id="done" style="display:none"><h2 style="margin-top:0">All done! &#127881;</h2>
+<p>Your answers are ready below. Press <b>Copy my answers</b>, then open WhatsApp and paste them in one message to your teacher.</p>
+<textarea id="abox" readonly rows="18" aria-label="Your answers to copy"></textarea>
+<div style="text-align:center"><button type="button" class="btn" id="copybtn">Copy my answers</button></div>
+<p class="hint" id="copymsg"><b>Copying does not send or save your answers.</b> This page never stores or sends them anywhere; only you can share them, by pasting them into WhatsApp yourself.</p></div>
 <p style="text-align:center;color:rgba(255,255,255,.85);font-weight:700">Easy English &middot; Mrs. DINA FATHI</p>
 </div>
 <script>
-var COLLECT=false; /* collection endpoint not enabled yet */
 var form=document.getElementById('quiz');
 function cardOf(el){while(el&&!el.classList.contains('card'))el=el.parentElement;return el}
 form.addEventListener('change',function(e){
@@ -78,8 +84,28 @@ form.addEventListener('submit',function(e){
     else w.textContent='';
   });
   if(!ok){if(first&&first.scrollIntoView)first.scrollIntoView({behavior:'smooth',block:'center'});return}
-  if(!COLLECT){var nt=document.getElementById('note');nt.style.display='block';nt.textContent='Preview: responses are not being collected yet.';nt.scrollIntoView({behavior:'smooth',block:'center'});return}
-  /* collection wiring goes here once the response route is approved */
+  var lines=['My quiz answers - Grade 10 English (OL) Quiz','Name: '+nm.value.trim(),''];
+  document.querySelectorAll('.card.q').forEach(function(c){
+    var n=c.getAttribute('data-n');
+    var vals=[];
+    c.querySelectorAll('input:checked').forEach(function(i){vals.push(i.value)});
+    lines.push(n+'. '+vals.join(', '));
+  });
+  lines.push('','(Copied from the Easy English quiz page. The page did not send or save these answers.)');
+  document.getElementById('abox').value=lines.join('\n');
+  var done=document.getElementById('done');
+  done.style.display='block';
+  var btn=document.getElementById('copybtn');
+  btn.textContent='Copy my answers';
+  done.scrollIntoView({behavior:'smooth',block:'center'});
+});
+document.getElementById('copybtn').addEventListener('click',function(){
+  var ta=document.getElementById('abox'),btn=this,msg=document.getElementById('copymsg');
+  function copied(){btn.textContent='Copied \u2713';msg.innerHTML='<b>Copied.</b> Now open WhatsApp and paste the message in your chat with your teacher. Nothing was sent or saved by this page.'}
+  function manual(){ta.focus();ta.select();try{ta.setSelectionRange(0,ta.value.length)}catch(e){}msg.innerHTML='<b>Could not copy automatically.</b> Press and hold the text above, choose Select All, then Copy, and paste it in WhatsApp. Nothing was sent or saved.'}
+  function fallback(){ta.focus();ta.select();var done=false;try{done=document.execCommand('copy')}catch(e){}if(done){copied()}else{try{ta.setSelectionRange(0,ta.value.length)}catch(e){}manual()}}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(copied,fallback)}
+  else fallback();
 });
 </script>
 </body></html>
