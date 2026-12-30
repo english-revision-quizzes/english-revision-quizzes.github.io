@@ -587,4 +587,63 @@ the closing body tag<script>
 })();
 
 </script>
+<script>
+/* ==== EXTRAS 3: collect Final Revision mistakes + link to the mistakes page ====
+   Records every wrong Choose answer on this page in localStorage
+   (key ee_al_mistakes_v1) and shows a "My mistakes" button in the treasure map. */
+(function(){
+  'use strict';
+  var KEY='ee_al_mistakes_v1';
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(_){ return {}; } }
+  function save(o){ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(_){} }
+  function qid(panel, fs){
+    var legend=fs.querySelector('legend');
+    var t=(legend?legend.textContent:'').replace(/\s+/g,' ').trim();
+    return panel.dataset.exam+'|'+t;
+  }
+  function refreshBtn(){
+    var b=document.getElementById('eeMistakesBtn');
+    if(!b) return;
+    var n=Object.keys(load()).length;
+    b.textContent='📕 My mistakes'+(n?' ('+n+')':'');
+  }
+
+  document.addEventListener('change', function(e){
+    var t=e.target;
+    if(!t || t.type!=='radio' || !t.checked) return;
+    var fs = t.closest ? t.closest('fieldset[data-key]') : null;
+    if(!fs) return;
+    var panel = t.closest('.exam-panel');
+    if(!panel) return;
+    var id=qid(panel, fs);
+    var all=load();
+    if(t.value === fs.dataset.key){
+      if(all[id]){ delete all[id]; save(all); refreshBtn(); }
+    }else{
+      var lab=t.closest('label');
+      all[id]={ exam:panel.dataset.exam, chosen:(lab?lab.textContent:'').trim().slice(0,120),
+                correct:fs.dataset.key, count:((all[id]&&all[id].count)||0)+1, ts:Date.now() };
+      save(all); refreshBtn();
+    }
+  }, true);
+
+  var map=document.querySelector('.ee-map');
+  if(!map) return;
+  var row=document.createElement('div');
+  row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0';
+  var a=document.createElement('a');
+  a.id='eeMistakesBtn';
+  a.href='al-final-mistakes.html';
+  a.style.cssText='display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:800;font-size:.95rem;padding:10px 16px;border-radius:12px;background:#fff;color:#752650;border:2px solid #e0a44a';
+  a.textContent='📕 My mistakes';
+  row.appendChild(a);
+  var hint=document.createElement('span');
+  hint.style.cssText='font-weight:700;color:#8a6a3d;font-size:.85rem';
+  hint.textContent='Every question you get wrong is saved here to try again.';
+  row.appendChild(hint);
+  map.appendChild(row);
+  refreshBtn();
+})();
+
+</script>
 </html>
