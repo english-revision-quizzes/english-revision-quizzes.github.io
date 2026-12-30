@@ -115,7 +115,287 @@
   show();
  });
 })();
-</script></body><script>
+</script><script>
+/* ==== EXTRAS: treasure map, surprise box, one-minute challenge ====
+   Appended block for al-final-revision.html. Creates its own DOM, so the
+   only integration step is inserting this whole block just before </body>.
+   Uses the page's existing hooks: .exam-panel[data-exam], .exbtn[data-go],
+   fieldset[data-key] (data-key = correct option value), input[type=radio]. */
+(function(){
+  'use strict';
+  var panels = [].slice.call(document.querySelectorAll('.exam-panel'));
+  var tabs   = [].slice.call(document.querySelectorAll('.exbtn'));
+  if(!panels.length || !tabs.length) return;
+
+  var KEY = 'ee_al_progress_v1';
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(_){ return {}; } }
+  function save(o){ try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(_){} }
+  var prog = load();            // {done:{ "1":true, ... }, unlocked:{ "1":true ... }, trophy:bool}
+  prog.done = prog.done || {}; prog.unlocked = prog.unlocked || {};
+
+  /* ---------- small sounds (no files) ---------- */
+  function tone(seq, type, vol){
+    try{
+      var A = window.AudioContext || window.webkitAudioContext; if(!A) return;
+      var c = new A(), t = c.currentTime;
+      seq.forEach(function(f,i){
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = type||'sine'; o.frequency.value = f;
+        var s = t + i*0.1;
+        g.gain.setValueAtTime(0.001,s);
+        g.gain.exponentialRampToValueAtTime(vol||0.18, s+0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, s+0.22);
+        o.connect(g).connect(c.destination); o.start(s); o.stop(s+0.24);
+      });
+      setTimeout(function(){ try{ c.close(); }catch(_){} }, 1500);
+    }catch(_){}
+  }
+  var sndUnlock = function(){ tone([523.25,659.25,783.99,1046.5],'sine',0.2); };
+  var sndBox    = function(){ tone([783.99,987.77,1174.66,1567.98],'triangle',0.16); };
+  var sndWin    = function(){ tone([659.25,783.99,1046.5,1318.5,1046.5],'sine',0.2); };
+  var sndTick   = function(){ tone([880],'square',0.06); };
+
+  /* ---------- styles ---------- */
+  var st = document.createElement('style');
+  st.textContent = [
+    '.ee-map{margin:14px 0 6px;padding:12px;border-radius:18px;background:linear-gradient(160deg,#fff7e8,#ffe9d1);border:3px solid #e0a44a;box-shadow:0 8px 22px rgba(120,70,10,.16)}',
+    '.ee-map h3{margin:0 0 10px;font-size:1.05rem;color:#8a4b12;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.ee-isles{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}',
+    '.ee-isle{flex:0 0 auto;width:74px;text-align:center;border-radius:14px;padding:8px 4px;background:#fff;border:2px dashed #d8b98a;color:#9b7a4d;font-weight:800;font-size:.8rem;cursor:pointer;transition:transform .15s}',
+    '.ee-isle .em{display:block;font-size:1.5rem;line-height:1.2}',
+    '.ee-isle.open{border-style:solid;border-color:#2fa37a;background:#eafff5;color:#176857}',
+    '.ee-isle.done{border-color:#e0a44a;background:linear-gradient(160deg,#fff6d8,#ffe6a8);color:#8a4b12}',
+    '.ee-isle.locked{opacity:.55;cursor:not-allowed}',
+    '.ee-isle.open:hover{transform:translateY(-3px)}',
+    '.ee-trophy{margin-left:auto;font-weight:800;color:#8a4b12}',
+    '.ee-trophy.on{color:#c2841b;text-shadow:0 0 12px #ffcf5c}',
+    '.ee-modal{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}',
+    '.ee-modal.on{display:flex}',
+    '.ee-box{background:#fff;border-radius:20px;padding:20px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35);animation:eePop .35s ease}',
+    '@keyframes eePop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}',
+    '.ee-box .big{font-size:3rem;line-height:1;margin:6px 0 10px}',
+    '.ee-box h4{margin:0 0 8px;color:#752650;font-size:1.15rem}',
+    '.ee-box p{margin:0 0 14px;color:#4a3b52}',
+    '.ee-box button{font:inherit;font-weight:800;min-height:44px;padding:10px 20px;border-radius:12px;border:0;background:#752650;color:#fff;cursor:pointer}',
+    '.ee-launch{margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
+    '.ee-launch button{font:inherit;font-weight:800;min-height:44px;padding:10px 18px;border-radius:12px;border:2px solid #e0a44a;background:linear-gradient(160deg,#fff3d6,#ffd98a);color:#7a4200;cursor:pointer}',
+    '.ee-chal-q{font-weight:800;color:#2b2233;margin:0 0 10px}',
+    '.ee-chal-opts{display:grid;gap:8px}',
+    '.ee-chal-opts button{font:inherit;text-align:left;padding:10px 12px;border-radius:12px;border:2px solid #e7ccdc;background:#fff;cursor:pointer}',
+    '.ee-chal-opts button.ok{border-color:#2fa37a;background:#eafff5}',
+    '.ee-chal-opts button.no{border-color:#d1565a;background:#fff0f0}',
+    '.ee-timebar{height:10px;border-radius:6px;background:#eee;overflow:hidden;margin:0 0 12px}',
+    '.ee-timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fa37a,#e0a44a,#d1565a);transition:width 1s linear}'
+  ].join('');
+  document.head.appendChild(st);
+
+  /* ---------- treasure map ---------- */
+  var map = document.createElement('div');
+  map.className = 'ee-map';
+  map.innerHTML = '<h3>🗺️ خريطة الكنز <span style="font-weight:600;font-size:.85rem;color:#8a6a3d">افتحي كل امتحان واكسبي الكأس</span><span class="ee-trophy" id="eeTrophy">🏆 0/10</span></h3><div class="ee-isles" id="eeIsles"></div>';
+  var host = document.querySelector('.exam-panel') ? document.querySelector('.exam-panel').parentNode : null;
+  var firstPanel = panels[0];
+  if(firstPanel && firstPanel.parentNode) firstPanel.parentNode.insertBefore(map, firstPanel);
+
+  function isUnlocked(n){
+    if(n === 1) return true;
+    if(prog.unlocked[n]) return true;
+    return !!prog.done[n-1];
+  }
+  function renderMap(){
+    var wrap = map.querySelector('#eeIsles');
+    wrap.innerHTML = '';
+    var count = 0;
+    panels.forEach(function(p){
+      var n = parseInt(p.dataset.exam,10);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ee-isle';
+      var open = isUnlocked(n), done = !!prog.done[n];
+      b.classList.add(done ? 'done' : (open ? 'open' : 'locked'));
+      b.innerHTML = '<span class="em">'+(done?'🏝️':(open?'⛺':'🔒'))+'</span>'+(done?'✅ ':'')+'Exam '+n;
+      if(done) count++;
+      b.addEventListener('click', function(){
+        if(!isUnlocked(n)){
+          sndTick();
+          popup('🔒','امتحان مقفول','خلّصي امتحان '+(n-1)+' الأول وبعدها يفتح ده. 💪','تمام');
+          return;
+        }
+        var tab = tabs.filter(function(t){ return t.dataset.go === String(n); })[0];
+        if(tab) tab.click();
+        p.scrollIntoView({block:'start'});
+      });
+      wrap.appendChild(b);
+    });
+    var tr = map.querySelector('#eeTrophy');
+    tr.textContent = '🏆 ' + count + '/10';
+    if(count === panels.length){ tr.classList.add('on'); }
+  }
+
+  /* ---------- generic modal ---------- */
+  var modal = document.createElement('div');
+  modal.className = 'ee-modal';
+  modal.innerHTML = '<div class="ee-box" id="eeBoxBody"></div>';
+  document.body.appendChild(modal);
+  function popup(icon, title, text, btn){
+    var body = modal.querySelector('#eeBoxBody');
+    body.innerHTML = '<div class="big">'+icon+'</div><h4>'+title+'</h4><p>'+text+'</p><button type="button" id="eeClose">'+(btn||'يلا بينا')+'</button>';
+    modal.classList.add('on');
+    body.querySelector('#eeClose').addEventListener('click', function(){ modal.classList.remove('on'); });
+  }
+  modal.addEventListener('click', function(e){ if(e.target === modal) modal.classList.remove('on'); });
+
+  /* ---------- mark an exam done + unlock the next ---------- */
+  function examAnswered(panel){
+    var sets = [].slice.call(panel.querySelectorAll('fieldset[data-key]'));
+    if(!sets.length) return false;
+    return sets.every(function(f){ return f.querySelector('input[type=radio]:checked'); });
+  }
+  function checkExamDone(panel){
+    var n = parseInt(panel.dataset.exam,10);
+    if(prog.done[n]) return;
+    if(!examAnswered(panel)) return;
+    prog.done[n] = true;
+    var next = n + 1;
+    if(next <= panels.length && !prog.unlocked[next]) prog.unlocked[next] = true;
+    save(prog); renderMap();
+    if(next <= panels.length){
+      sndUnlock();
+      popup('🎉','فتحتي جزيرة جديدة!','امتحان '+next+' اتفتح. كمّلي والكأس قرب! 🏆','يلا');
+    } else {
+      sndWin();
+      popup('🏆','خدتي الكأس!','خلّصتي كل الامتحانات العشرة. تحفة! 🌟','تمام');
+    }
+  }
+  panels.forEach(function(p){
+    p.addEventListener('change', function(){ setTimeout(function(){ checkExamDone(p); }, 60); });
+  });
+
+  /* ---------- surprise box every 5 correct answers ---------- */
+  var correct = 0;
+  var PRIZES = [
+    ['🎁','صندوق المفاجأة','إجابة صح! خدي هدية صغيرة: ٣ نجوم ⭐⭐⭐','حلو'],
+    ['🍫','صندوق المفاجأة','شوكولاتة افتراضية 😄 إجابتك صح، كمّلي!','يلا'],
+    ['💎','صندوق المفاجأة','جوهرة! ٥ إجابات صح ورا بعض. برافو! 👏','كمّلي'],
+    ['🚀','صندوق المفاجأة','صاروخ طاقة! إجاباتك صح ومرتبة. 🌟','يلا'],
+    ['🎈','صندوق المفاجأة','بالونة احتفال! كمّلي بنفس الشغل الحلو. 🎉','تمام']
+  ];
+  var prizeIdx = 0;
+  document.addEventListener('change', function(e){
+    var t = e.target;
+    if(!t || t.type !== 'radio' || !t.checked) return;
+    var fs = t.closest ? t.closest('fieldset[data-key]') : null;
+    if(!fs) return;
+    if(t.value === fs.dataset.key){
+      correct++;
+      if(correct % 5 === 0){
+        var pz = PRIZES[prizeIdx % PRIZES.length]; prizeIdx++;
+        sndBox();
+        popup(pz[0], pz[1], pz[2] + ' <br><small style="color:#8a7a90">(' + correct + ' إجابة صح)</small>', pz[3]);
+      }
+    }
+  }, true);
+
+  /* ---------- one-minute challenge ---------- */
+  var launch = document.createElement('div');
+  launch.className = 'ee-launch';
+  launch.innerHTML = '<button type="button" id="eeChal">⏱️ تحدي الدقيقة · ١٠ أسئلة</button><span style="font-weight:700;color:#8a6a3d;font-size:.9rem">١٠ أسئلة سريعة في ٦٠ ثانية</span>';
+  map.appendChild(launch);
+
+  function allChooseQuestions(){
+    var out = [];
+    panels.forEach(function(p){
+      [].slice.call(p.querySelectorAll('fieldset[data-key]')).forEach(function(f){
+        var opts = [].slice.call(f.querySelectorAll('input[type=radio]'));
+        if(opts.length < 2) return;
+        var stem = f.querySelector('legend') || f.querySelector('p') || f;
+        var text = (stem.textContent||'').trim();
+        if(!text) return;
+        out.push({
+          exam: parseInt(p.dataset.exam,10),
+          text: text,
+          key: f.dataset.key,
+          opts: opts.map(function(o){
+            var lab = o.closest('label') || o.parentNode;
+            return { v: o.value, t: (lab.textContent||'').trim() };
+          })
+        });
+      });
+    });
+    return out;
+  }
+  var pool = allChooseQuestions();
+
+  function shuffle(a){
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var x=a[i]; a[i]=a[j]; a[j]=x; }
+    return a;
+  }
+
+  var chal = document.createElement('div');
+  chal.className = 'ee-modal';
+  chal.innerHTML = '<div class="ee-box" id="eeChalBody"></div>';
+  document.body.appendChild(chal);
+
+  function startChallenge(){
+    if(pool.length < 10){ popup('⏱️','مش كفاية أسئلة','محتاجين ١٠ أسئلة على الأقل.','تمام'); return; }
+    var picked = shuffle(pool.slice()).slice(0,10);
+    var i = 0, score = 0, left = 60, done = false;
+    var body = chal.querySelector('#eeChalBody');
+    chal.classList.add('on');
+    var t = setInterval(function(){
+      left--;
+      var bar = chal.querySelector('.ee-timebar i');
+      if(bar) bar.style.width = Math.max(0, left/60*100) + '%';
+      var lab = chal.querySelector('#eeLeft');
+      if(lab) lab.textContent = left + ' ث';
+      if(left <= 5 && left > 0) sndTick();
+      if(left <= 0) finish();
+    }, 1000);
+
+    function finish(){
+      if(done) return; done = true;
+      clearInterval(t);
+      var msg = score >= 9 ? 'وحش الإنجليزي! 🔥' : score >= 6 ? 'شغل حلو جدًا! 👏' : 'بداية كويسة، جرّبي تاني 💪';
+      body.innerHTML = '<div class="big">'+(score>=6?'🏅':'⏱️')+'</div><h4>خلصت الدقيقة!</h4><p style="font-size:1.15rem;font-weight:800;color:#752650">'+score+' من 10</p><p>'+msg+'</p><button type="button" id="eeChalAgain">جرّبي تاني</button> <button type="button" id="eeChalClose">إغلاق</button>';
+      sndWin();
+      body.querySelector('#eeChalAgain').addEventListener('click', function(){ chal.classList.remove('on'); startChallenge(); });
+      body.querySelector('#eeChalClose').addEventListener('click', function(){ chal.classList.remove('on'); });
+    }
+
+    function ask(){
+      if(i >= picked.length || left <= 0){ finish(); return; }
+      var q = picked[i];
+      body.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+          '<span style="font-weight:800;color:#8a6a3d">سؤال '+(i+1)+' من 10</span>' +
+          '<span id="eeLeft" style="font-weight:800;color:#752650">'+left+' ث</span>' +
+        '</div>' +
+        '<div class="ee-timebar"><i style="width:'+Math.max(0,left/60*100)+'%"></i></div>' +
+        '<p class="ee-chal-q">'+q.text+'</p>' +
+        '<div class="ee-chal-opts"></div>';
+      var box = body.querySelector('.ee-chal-opts');
+      q.opts.forEach(function(o){
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = o.t;
+        b.addEventListener('click', function(){
+          var ok = o.v === q.key;
+          if(ok){ score++; sndBox(); } else { sndTick(); }
+          b.classList.add(ok ? 'ok' : 'no');
+          [].slice.call(box.children).forEach(function(c){ c.disabled = true; });
+          setTimeout(function(){ i++; ask(); }, 450);
+        });
+        box.appendChild(b);
+      });
+    }
+    ask();
+  }
+  document.getElementById('eeChal').addEventListener('click', startChallenge);
+
+  renderMap();
+})();
+
+</script>
+</body><script>
 (() => {
  const sound = document.querySelector('#al-answer-sound');
  const storageKey = 'al-final-answer-sound';
