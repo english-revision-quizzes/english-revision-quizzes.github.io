@@ -646,4 +646,78 @@ the closing body tag<script>
 })();
 
 </script>
+<script>
+/* ==== EXTRAS 4: Next stays locked until the current question is answered ====
+   Mirrors the page's own one-question-at-a-time model (sections, or fieldsets
+   inside a section) and locks the bar's Next and "Show all questions" buttons
+   until the current step is answered:
+     - a Choose question: an option is picked
+     - a written item: Show Answer opened, or something typed in its box
+   Re-checks on change / input / Show Answer toggle and after Prev/Next clicks. */
+(function(){
+  'use strict';
+  var panels=[].slice.call(document.querySelectorAll('.exam-panel'));
+  if(!panels.length) return;
+
+  panels.forEach(function(panel){
+    var bar=panel.querySelector('.pbar');
+    if(!bar) return;
+    var btns=[].slice.call(bar.querySelectorAll('button'));
+    var prev=btns[0], next=btns[2], all=btns[3];
+    if(!prev||!next) return;
+
+    var secs=[].slice.call(panel.children).filter(function(el){ return el.tagName==='SECTION'; });
+    var steps=[];
+    secs.forEach(function(sec){
+      var fs=[].slice.call(sec.querySelectorAll('fieldset[data-key]'));
+      if(fs.length){ fs.forEach(function(f){ steps.push({el:f, sec:sec}); }); }
+      else { steps.push({el:sec, sec:null}); }
+    });
+    if(!steps.length) return;
+
+    function visible(el){ return !!(el && el.offsetParent !== null); }
+    function current(){
+      if(bar.style.display==='none') return -1;
+      for(var i=0;i<steps.length;i++){
+        var s=steps[i];
+        if(s.sec){ if(visible(s.sec) && visible(s.el)) return i; }
+        else if(visible(s.el)) return i;
+      }
+      return -1;
+    }
+    function answered(s){
+      if(!s) return true;
+      if(s.el.matches && s.el.matches('fieldset[data-key]')){
+        return !!s.el.querySelector('input[type=radio]:checked');
+      }
+      var d=s.el.querySelector('details');
+      if(d && d.open) return true;
+      var ta=s.el.querySelector('textarea');
+      if(ta && ta.value && ta.value.trim()) return true;
+      // a written section with only a details (no textarea) counts once opened
+      return false;
+    }
+    function lock(){
+      var i=current();
+      if(i<0){ next.disabled=false; if(all) all.disabled=false; return; }
+      var ok=answered(steps[i]);
+      var isLast = i===steps.length-1;
+      next.disabled = !ok || isLast;
+      if(all) all.disabled = !ok;
+      var msg = ok ? '' : 'Answer this question first';
+      next.title = msg; if(all) all.title = msg;
+      next.setAttribute('aria-disabled', next.disabled ? 'true':'false');
+    }
+
+    ['change','input','click'].forEach(function(ev){
+      panel.addEventListener(ev, function(){ setTimeout(lock, 40); }, true);
+    });
+    panel.addEventListener('toggle', function(){ setTimeout(lock, 40); }, true);
+    document.addEventListener('keyup', function(){ setTimeout(lock, 60); }, true);
+    setTimeout(lock, 120);
+    setInterval(lock, 300);
+  });
+})();
+
+</script>
 </html>
