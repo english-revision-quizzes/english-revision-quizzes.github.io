@@ -129,137 +129,7 @@
 </script><script>
 /* ==== EXTRAS: treasure map, surprise box, one-minute challenge ====
    Appended block for al-final-revision.html. Creates its own DOM, so the
-   only integration step is inserting this whole block just before <script>
-/* ==== EXTRAS 2: name + spoken "Wow / Yay" + confetti and flowers on a correct answer ====
-   Reads the student's name from the site's own storage (localStorage 'ee_user',
-   the name she enters on the home page welcome box). Kept on her device only. */
-(function(){
-  'use strict';
-  var KEY='ee_user';
-
-  function rawName(){
-    try{
-      var v=localStorage.getItem(KEY);
-      if(!v) return '';
-      v=String(v).trim();
-      if(v.charAt(0)==='{'||v.charAt(0)==='"'){
-        try{ var o=JSON.parse(v); v=(typeof o==='string')?o:(o.name||o.user||''); }catch(_){}
-      }
-      return String(v).replace(/^"|"$/g,'').trim();
-    }catch(_){ return ''; }
-  }
-  var name=rawName();
-
-  /* ---------- styles ---------- */
-  var st=document.createElement('style');
-  st.textContent=[
-    '.ee-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-weight:800;color:#8a4b12;font-size:.95rem}',
-    '.ee-name input{font:inherit;font-weight:700;padding:7px 10px;border-radius:10px;border:2px solid #e0a44a;background:#fff;color:#3b2a14;max-width:170px}',
-    '.ee-name button{font:inherit;font-weight:800;padding:7px 12px;border-radius:10px;border:0;background:#e0a44a;color:#fff;cursor:pointer}',
-    '.ee-burst{position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden}',
-    '.ee-burst span{position:absolute;top:-6vh;font-size:26px;will-change:transform,opacity;animation:eeFall linear forwards}',
-    '@keyframes eeFall{0%{transform:translateY(-10vh) rotate(0deg) scale(.8);opacity:0}12%{opacity:1}100%{transform:translateY(112vh) rotate(420deg) scale(1.1);opacity:.9}}'
-  ].join('');
-  document.head.appendChild(st);
-
-  /* ---------- name chip in the treasure map ---------- */
-  var map=document.querySelector('.ee-map');
-  if(map){
-    var box=document.createElement('div');
-    box.className='ee-name';
-    function render(){
-      if(name){
-        box.innerHTML='<span>👋 Hi, '+name.replace(/[<>&]/g,'')+'!</span><button type="button" id="eeNameEdit">Change name</button>';
-      }else{
-        box.innerHTML='<span>👋 Your name:</span><input id="eeNameInput" type="text" maxlength="24" placeholder="Type your name" aria-label="Your name"><button type="button" id="eeNameSave">Save</button>';
-      }
-      var save=box.querySelector('#eeNameSave'), inp=box.querySelector('#eeNameInput'), ed=box.querySelector('#eeNameEdit');
-      if(save) save.addEventListener('click',function(){
-        var v=(inp.value||'').trim().slice(0,24);
-        if(!v) { inp.focus(); return; }
-        name=v; try{ localStorage.setItem(KEY, v); }catch(_){}
-        render();
-      });
-      if(ed) ed.addEventListener('click',function(){
-        box.innerHTML='<span>👋 Your name:</span><input id="eeNameInput" type="text" maxlength="24" value="'+name.replace(/"/g,'')+'" aria-label="Your name"><button type="button" id="eeNameSave">Save</button>';
-        bind();
-      });
-      function bind(){
-        var s2=box.querySelector('#eeNameSave'), i2=box.querySelector('#eeNameInput');
-        if(s2) s2.addEventListener('click',function(){
-          var v=(i2.value||'').trim().slice(0,24);
-          if(!v){ i2.focus(); return; }
-          name=v; try{ localStorage.setItem(KEY, v); }catch(_){}
-          render();
-        });
-      }
-    }
-    render();
-    map.insertBefore(box, map.firstChild ? map.firstChild.nextSibling : null);
-  }
-
-  /* ---------- confetti + flowers ---------- */
-  var EMOJI=['🌸','🌷','🌺','🎉','🎊','✨','💐','🎈'];
-  function burst(n){
-    var layer=document.createElement('div');
-    layer.className='ee-burst';
-    document.body.appendChild(layer);
-    for(var i=0;i<(n||26);i++){
-      var s=document.createElement('span');
-      s.textContent=EMOJI[Math.floor(Math.random()*EMOJI.length)];
-      s.style.left=(Math.random()*100)+'%';
-      s.style.fontSize=(18+Math.random()*22)+'px';
-      s.style.animationDuration=(1.4+Math.random()*1.3)+'s';
-      s.style.animationDelay=(Math.random()*0.35)+'s';
-      layer.appendChild(s);
-    }
-    setTimeout(function(){ layer.remove(); }, 3200);
-  }
-
-  /* ---------- spoken praise ---------- */
-  var canSpeak = 'speechSynthesis' in window;
-  var voice=null;
-  function pickVoice(){
-    try{
-      var vs=window.speechSynthesis.getVoices()||[];
-      voice = vs.filter(function(v){ return /en(-|_)?(GB|US|AU)?/i.test(v.lang) && /female|zira|samantha|serena|kate|google uk english female|google us english/i.test(v.name); })[0]
-           || vs.filter(function(v){ return /^en/i.test(v.lang); })[0] || null;
-    }catch(_){}
-  }
-  if(canSpeak){ pickVoice(); window.speechSynthesis.onvoiceschanged=pickVoice; }
-
-  function say(text){
-    if(!canSpeak) return;
-    try{
-      window.speechSynthesis.cancel();
-      var u=new SpeechSynthesisUtterance(text);
-      u.lang='en-GB'; u.rate=1.02; u.pitch=1.15; u.volume=1;
-      if(voice) u.voice=voice;
-      window.speechSynthesis.speak(u);
-    }catch(_){}
-  }
-  function praise(){
-    var opts = name
-      ? ['Wow, '+name+'! Yay!', 'Yay, '+name+'! Well done!', 'Wow! Great job, '+name+'!', 'Yay! '+name+', you are a star!']
-      : ['Wow! Yay!', 'Yay! Well done!', 'Wow! Great job!'];
-    return opts[Math.floor(Math.random()*opts.length)];
-  }
-
-  /* ---------- hook the correct answers ---------- */
-  document.addEventListener('change', function(e){
-    var t=e.target;
-    if(!t || t.type!=='radio' || !t.checked) return;
-    var fs = t.closest ? t.closest('fieldset[data-key]') : null;
-    if(!fs) return;
-    if(t.value === fs.dataset.key){
-      burst(26);
-      say(praise());
-    }
-  }, true);
-})();
-
-</script>
-</body>.
+   only integration step is inserting this whole block just before .
    Uses the page's existing hooks: .exam-panel[data-exam], .exbtn[data-go],
    fieldset[data-key] (data-key = correct option value), input[type=radio]. */
 (function(){
@@ -536,7 +406,7 @@
 })();
 
 </script>
-</body><script>
+the closing body tag<script>
 (() => {
  const sound = document.querySelector('#al-answer-sound');
  const storageKey = 'al-final-answer-sound';
@@ -587,4 +457,134 @@
   });
  });
 })();
-</script></html>
+</script><script>
+/* ==== EXTRAS 2: name + spoken "Wow / Yay" + confetti and flowers on a correct answer ====
+   Reads the student's name from the site's own storage (localStorage 'ee_user',
+   the name she enters on the home page welcome box). Kept on her device only. */
+(function(){
+  'use strict';
+  var KEY='ee_user';
+
+  function rawName(){
+    try{
+      var v=localStorage.getItem(KEY);
+      if(!v) return '';
+      v=String(v).trim();
+      if(v.charAt(0)==='{'||v.charAt(0)==='"'){
+        try{ var o=JSON.parse(v); v=(typeof o==='string')?o:(o.name||o.user||''); }catch(_){}
+      }
+      return String(v).replace(/^"|"$/g,'').trim();
+    }catch(_){ return ''; }
+  }
+  var name=rawName();
+
+  /* ---------- styles ---------- */
+  var st=document.createElement('style');
+  st.textContent=[
+    '.ee-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-weight:800;color:#8a4b12;font-size:.95rem}',
+    '.ee-name input{font:inherit;font-weight:700;padding:7px 10px;border-radius:10px;border:2px solid #e0a44a;background:#fff;color:#3b2a14;max-width:170px}',
+    '.ee-name button{font:inherit;font-weight:800;padding:7px 12px;border-radius:10px;border:0;background:#e0a44a;color:#fff;cursor:pointer}',
+    '.ee-burst{position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden}',
+    '.ee-burst span{position:absolute;top:-6vh;font-size:26px;will-change:transform,opacity;animation:eeFall linear forwards}',
+    '@keyframes eeFall{0%{transform:translateY(-10vh) rotate(0deg) scale(.8);opacity:0}12%{opacity:1}100%{transform:translateY(112vh) rotate(420deg) scale(1.1);opacity:.9}}'
+  ].join('');
+  document.head.appendChild(st);
+
+  /* ---------- name chip in the treasure map ---------- */
+  var map=document.querySelector('.ee-map');
+  if(map){
+    var box=document.createElement('div');
+    box.className='ee-name';
+    function render(){
+      if(name){
+        box.innerHTML='<span>👋 Hi, '+name.replace(/[<>&]/g,'')+'!</span><button type="button" id="eeNameEdit">Change name</button>';
+      }else{
+        box.innerHTML='<span>👋 Your name:</span><input id="eeNameInput" type="text" maxlength="24" placeholder="Type your name" aria-label="Your name"><button type="button" id="eeNameSave">Save</button>';
+      }
+      var save=box.querySelector('#eeNameSave'), inp=box.querySelector('#eeNameInput'), ed=box.querySelector('#eeNameEdit');
+      if(save) save.addEventListener('click',function(){
+        var v=(inp.value||'').trim().slice(0,24);
+        if(!v) { inp.focus(); return; }
+        name=v; try{ localStorage.setItem(KEY, v); }catch(_){}
+        render();
+      });
+      if(ed) ed.addEventListener('click',function(){
+        box.innerHTML='<span>👋 Your name:</span><input id="eeNameInput" type="text" maxlength="24" value="'+name.replace(/"/g,'')+'" aria-label="Your name"><button type="button" id="eeNameSave">Save</button>';
+        bind();
+      });
+      function bind(){
+        var s2=box.querySelector('#eeNameSave'), i2=box.querySelector('#eeNameInput');
+        if(s2) s2.addEventListener('click',function(){
+          var v=(i2.value||'').trim().slice(0,24);
+          if(!v){ i2.focus(); return; }
+          name=v; try{ localStorage.setItem(KEY, v); }catch(_){}
+          render();
+        });
+      }
+    }
+    render();
+    map.insertBefore(box, map.firstChild ? map.firstChild.nextSibling : null);
+  }
+
+  /* ---------- confetti + flowers ---------- */
+  var EMOJI=['🌸','🌷','🌺','🎉','🎊','✨','💐','🎈'];
+  function burst(n){
+    var layer=document.createElement('div');
+    layer.className='ee-burst';
+    document.body.appendChild(layer);
+    for(var i=0;i<(n||26);i++){
+      var s=document.createElement('span');
+      s.textContent=EMOJI[Math.floor(Math.random()*EMOJI.length)];
+      s.style.left=(Math.random()*100)+'%';
+      s.style.fontSize=(18+Math.random()*22)+'px';
+      s.style.animationDuration=(1.4+Math.random()*1.3)+'s';
+      s.style.animationDelay=(Math.random()*0.35)+'s';
+      layer.appendChild(s);
+    }
+    setTimeout(function(){ layer.remove(); }, 3200);
+  }
+
+  /* ---------- spoken praise ---------- */
+  var canSpeak = 'speechSynthesis' in window;
+  var voice=null;
+  function pickVoice(){
+    try{
+      var vs=window.speechSynthesis.getVoices()||[];
+      voice = vs.filter(function(v){ return /en(-|_)?(GB|US|AU)?/i.test(v.lang) && /female|zira|samantha|serena|kate|google uk english female|google us english/i.test(v.name); })[0]
+           || vs.filter(function(v){ return /^en/i.test(v.lang); })[0] || null;
+    }catch(_){}
+  }
+  if(canSpeak){ pickVoice(); window.speechSynthesis.onvoiceschanged=pickVoice; }
+
+  function say(text){
+    if(!canSpeak) return;
+    try{
+      window.speechSynthesis.cancel();
+      var u=new SpeechSynthesisUtterance(text);
+      u.lang='en-GB'; u.rate=1.02; u.pitch=1.15; u.volume=1;
+      if(voice) u.voice=voice;
+      window.speechSynthesis.speak(u);
+    }catch(_){}
+  }
+  function praise(){
+    var opts = name
+      ? ['Wow, '+name+'! Yay!', 'Yay, '+name+'! Well done!', 'Wow! Great job, '+name+'!', 'Yay! '+name+', you are a star!']
+      : ['Wow! Yay!', 'Yay! Well done!', 'Wow! Great job!'];
+    return opts[Math.floor(Math.random()*opts.length)];
+  }
+
+  /* ---------- hook the correct answers ---------- */
+  document.addEventListener('change', function(e){
+    var t=e.target;
+    if(!t || t.type!=='radio' || !t.checked) return;
+    var fs = t.closest ? t.closest('fieldset[data-key]') : null;
+    if(!fs) return;
+    if(t.value === fs.dataset.key){
+      burst(26);
+      say(praise());
+    }
+  }, true);
+})();
+
+</script>
+</html>
