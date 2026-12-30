@@ -663,7 +663,8 @@ the closing body tag<script>
     var bar=panel.querySelector('.pbar');
     if(!bar) return;
     var btns=[].slice.call(bar.querySelectorAll('button'));
-    var prev=btns[0], next=btns[2], all=btns[3];
+    // bar order: prev, next, 'Show all questions', music
+    var prev=btns[0], next=btns[1], all=btns[2], mus=btns[3];
     if(!prev||!next) return;
 
     var secs=[].slice.call(panel.children).filter(function(el){ return el.tagName==='SECTION'; });
