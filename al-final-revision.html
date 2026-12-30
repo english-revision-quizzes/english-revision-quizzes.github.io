@@ -92,9 +92,24 @@
     s.el.style.display=''; [...s.el.children].forEach(c=>c.style.display='');
    }
    cnt.textContent=`Question ${idx+1} of ${steps.length}`;
-   prev.disabled=idx===0; next.disabled=idx===steps.length-1;
+   const ok=isAnswered(steps[idx]);
+   prev.disabled=idx===0; next.disabled=(idx===steps.length-1)||!ok;
+   all.disabled=!ok;
+   next.title=ok?'':'Answer this question first';
+   all.title=ok?'':'Answer this question first';
    bar.scrollIntoView({block:'nearest'});
   }
+  function isAnswered(s){
+   try{
+    if(s.el.matches && s.el.matches('fieldset[data-key]')) return !!s.el.querySelector('input[type=radio]:checked');
+    const d=s.el.querySelector('details'); if(d) return !!d.open;
+    const ta=s.el.querySelector('textarea'); if(ta) return ta.value.trim().length>0;
+   }catch(_){}
+   return true;
+  }
+  panel.addEventListener('change',()=>show());
+  panel.addEventListener('toggle',()=>show(),true);
+  panel.addEventListener('input',e=>{ if(e.target && e.target.tagName==='TEXTAREA') show(); });
   prev.addEventListener('click',()=>{ if(idx>0){idx--; show();} });
   next.addEventListener('click',()=>{ if(idx<steps.length-1){idx++; show();} });
   all.addEventListener('click',()=>{ secs.forEach(s=>{ s.style.display=''; [...s.children].forEach(c=>c.style.display=''); }); bar.style.display='none'; });
