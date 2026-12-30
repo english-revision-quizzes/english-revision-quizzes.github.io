@@ -19,6 +19,102 @@
  const m=/^#exam-(\d+)$/.exec(location.hash);
  show(m?m[1]:'1',false);
 })();
+</script><style>
+.pbar{position:sticky;bottom:0;z-index:9;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;background:#fff;border-top:2px solid #e7ccdc;padding:10px;margin:18px -16px -48px}
+.pbar button{font:inherit;font-weight:800;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #752650;background:#752650;color:#fff;cursor:pointer}
+.pbar button[disabled]{opacity:.45;cursor:default}
+.pbar .ghost{background:#fff;color:#752650}
+.pcount{font-weight:800;color:#752650}
+.cheer{margin:8px 0 0;font-weight:800;font-size:1.05rem}
+.cheer.good{color:#176857}.cheer.bad{color:#a5282b}
+</style><script>
+(() => {
+ const panels=[...document.querySelectorAll('.exam-panel')];
+ const WORDS_GOOD=['أحسنت! 🌟','ممتاز! 💪','رائع! 🎉','برافو! 👏','كمّلي كده! 🚀'];
+ const WORDS_BAD=['حاولي تاني 💡','قربتي! 🔎','راجعي السؤال تاني 📖'];
+ // background music (generated, no files)
+ let ctx=null, musicOn=true, musicGain=null, timer=null;
+ function startMusic(){
+  if(!musicOn || ctx) return;
+  try{
+   ctx=new (window.AudioContext||window.webkitAudioContext)();
+   musicGain=ctx.createGain(); musicGain.gain.value=0.05; musicGain.connect(ctx.destination);
+   const notes=[261.63,329.63,392.00,523.25,392.00,329.63];
+   let i=0;
+   const tick=()=>{
+    const t=ctx.currentTime;
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='triangle'; o.frequency.value=notes[i%notes.length];
+    g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(0.16,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.26);
+    o.connect(g).connect(musicGain); o.start(t); o.stop(t+0.3);
+    i++;
+   };
+   tick(); timer=setInterval(tick,320);
+  }catch(_){}
+ }
+ function stopMusic(){ if(timer){clearInterval(timer);timer=null;} if(ctx){ctx.close();ctx=null;} }
+ document.addEventListener('click',()=>{ if(musicOn) startMusic(); },{once:true});
+ function beep(good){
+  try{ const A=window.AudioContext||window.webkitAudioContext; if(!A) return;
+   const c=new A(); const t=c.currentTime; const notes=good?[523.25,659.25,783.99]:[329.63,261.63];
+   notes.forEach((f,i)=>{ const o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.value=f;
+    const s=t+i*0.09; g.gain.setValueAtTime(0.001,s); g.gain.exponentialRampToValueAtTime(0.2,s+0.02); g.gain.exponentialRampToValueAtTime(0.001,s+0.2);
+    o.connect(g).connect(c.destination); o.start(s); o.stop(s+0.22); });
+   setTimeout(()=>c.close(),1200);
+  }catch(_){}
+ }
+ panels.forEach(panel=>{
+  const secs=[...panel.children].filter(el=>el.tagName==='SECTION');
+  const steps=[];
+  secs.forEach(sec=>{
+   const fs=[...sec.querySelectorAll('fieldset[data-key]')];
+   if(fs.length) fs.forEach((f,i)=>steps.push({el:f,sec,head:i===0?sec.querySelector('h2'):null}));
+   else steps.push({el:sec,sec:null,head:null});
+  });
+  if(!steps.length) return;
+  let idx=0;
+  const bar=document.createElement('div'); bar.className='pbar';
+  const prev=document.createElement('button'); prev.type='button'; prev.textContent='◀ السابق';
+  const next=document.createElement('button'); next.type='button'; next.textContent='التالي ▶';
+  const cnt=document.createElement('span'); cnt.className='pcount';
+  const all=document.createElement('button'); all.type='button'; all.className='ghost'; all.textContent='عرض كل الأسئلة';
+  const mus=document.createElement('button'); mus.type='button'; mus.className='ghost'; mus.textContent='🔊 الموسيقى';
+  bar.append(prev,cnt,next,all,mus);
+  panel.appendChild(bar);
+  function show(){
+   secs.forEach(s=>s.style.display='none');
+   const s=steps[idx];
+   if(s.sec){
+    s.sec.style.display='';
+    [...s.sec.children].forEach(c=>{ c.style.display=(c===s.el||c===s.head)?'':'none'; });
+   } else {
+    s.el.style.display=''; [...s.el.children].forEach(c=>c.style.display='');
+   }
+   cnt.textContent=`السؤال ${idx+1} من ${steps.length}`;
+   prev.disabled=idx===0; next.disabled=idx===steps.length-1;
+   bar.scrollIntoView({block:'nearest'});
+  }
+  prev.addEventListener('click',()=>{ if(idx>0){idx--; show();} });
+  next.addEventListener('click',()=>{ if(idx<steps.length-1){idx++; show();} });
+  all.addEventListener('click',()=>{ secs.forEach(s=>{ s.style.display=''; [...s.children].forEach(c=>c.style.display=''); }); bar.style.display='none'; });
+  mus.addEventListener('click',()=>{ musicOn=!musicOn; mus.textContent=musicOn?'🔊 الموسيقى':'🔇 صامت'; if(musicOn) startMusic(); else stopMusic(); });
+  steps.forEach(s=>{
+   if(!s.el.matches('fieldset[data-key]')) return;
+   s.el.addEventListener('change',e=>{
+    const picked=e.target; if(!picked.checked) return;
+    const right=picked.value===s.el.dataset.key;
+    beep(right);
+    let msg=s.el.querySelector('.cheer');
+    if(!msg){ msg=document.createElement('p'); msg.className='cheer'; s.el.appendChild(msg); }
+    msg.className='cheer '+(right?'good':'bad');
+    msg.textContent=right? WORDS_GOOD[Math.floor(Math.random()*WORDS_GOOD.length)]
+                         : WORDS_BAD[Math.floor(Math.random()*WORDS_BAD.length)];
+   });
+  });
+  show();
+ });
+})();
 </script></body><script>
 (() => {
  const sound = document.querySelector('#al-answer-sound');
