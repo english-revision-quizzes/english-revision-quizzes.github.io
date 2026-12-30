@@ -30,8 +30,8 @@
 </style><script>
 (() => {
  const panels=[...document.querySelectorAll('.exam-panel')];
- const WORDS_GOOD=['أحسنت! 🌟','ممتاز! 💪','رائع! 🎉','برافو! 👏','كمّلي كده! 🚀'];
- const WORDS_BAD=['حاولي تاني 💡','قربتي! 🔎','راجعي السؤال تاني 📖'];
+ const WORDS_GOOD=['Well done! 🌟','Excellent! 💪','Great! 🎉','Bravo! 👏','Keep going! 🚀'];
+ const WORDS_BAD=['Try again 💡','So close! 🔎','Check it once more 📖'];
  // background music (generated, no files)
  let ctx=null, musicOn=true, musicGain=null, timer=null;
  function startMusic(){
@@ -75,11 +75,11 @@
   if(!steps.length) return;
   let idx=0;
   const bar=document.createElement('div'); bar.className='pbar';
-  const prev=document.createElement('button'); prev.type='button'; prev.textContent='◀ السابق';
-  const next=document.createElement('button'); next.type='button'; next.textContent='التالي ▶';
+  const prev=document.createElement('button'); prev.type='button'; prev.textContent='◀ Back';
+  const next=document.createElement('button'); next.type='button'; next.textContent='Next ▶';
   const cnt=document.createElement('span'); cnt.className='pcount';
-  const all=document.createElement('button'); all.type='button'; all.className='ghost'; all.textContent='عرض كل الأسئلة';
-  const mus=document.createElement('button'); mus.type='button'; mus.className='ghost'; mus.textContent='🔊 الموسيقى';
+  const all=document.createElement('button'); all.type='button'; all.className='ghost'; all.textContent='Show all questions';
+  const mus=document.createElement('button'); mus.type='button'; mus.className='ghost'; mus.textContent='🔊 Music';
   bar.append(prev,cnt,next,all,mus);
   panel.appendChild(bar);
   function show(){
@@ -91,14 +91,14 @@
    } else {
     s.el.style.display=''; [...s.el.children].forEach(c=>c.style.display='');
    }
-   cnt.textContent=`السؤال ${idx+1} من ${steps.length}`;
+   cnt.textContent=`Question ${idx+1} of ${steps.length}`;
    prev.disabled=idx===0; next.disabled=idx===steps.length-1;
    bar.scrollIntoView({block:'nearest'});
   }
   prev.addEventListener('click',()=>{ if(idx>0){idx--; show();} });
   next.addEventListener('click',()=>{ if(idx<steps.length-1){idx++; show();} });
   all.addEventListener('click',()=>{ secs.forEach(s=>{ s.style.display=''; [...s.children].forEach(c=>c.style.display=''); }); bar.style.display='none'; });
-  mus.addEventListener('click',()=>{ musicOn=!musicOn; mus.textContent=musicOn?'🔊 الموسيقى':'🔇 صامت'; if(musicOn) startMusic(); else stopMusic(); });
+  mus.addEventListener('click',()=>{ musicOn=!musicOn; mus.textContent=musicOn?'🔊 Music':'🔇 Muted'; if(musicOn) startMusic(); else stopMusic(); });
   steps.forEach(s=>{
    if(!s.el.matches('fieldset[data-key]')) return;
    s.el.addEventListener('change',e=>{
@@ -192,7 +192,7 @@
   /* ---------- treasure map ---------- */
   var map = document.createElement('div');
   map.className = 'ee-map';
-  map.innerHTML = '<h3>🗺️ خريطة الكنز <span style="font-weight:600;font-size:.85rem;color:#8a6a3d">افتحي كل امتحان واكسبي الكأس</span><span class="ee-trophy" id="eeTrophy">🏆 0/10</span></h3><div class="ee-isles" id="eeIsles"></div>';
+  map.innerHTML = '<h3>🗺️ Treasure Map <span style="font-weight:600;font-size:.85rem;color:#8a6a3d">Finish every exam and win the trophy</span><span class="ee-trophy" id="eeTrophy">🏆 0/10</span></h3><div class="ee-isles" id="eeIsles"></div>';
   var host = document.querySelector('.exam-panel') ? document.querySelector('.exam-panel').parentNode : null;
   var firstPanel = panels[0];
   if(firstPanel && firstPanel.parentNode) firstPanel.parentNode.insertBefore(map, firstPanel);
@@ -218,7 +218,7 @@
       b.addEventListener('click', function(){
         if(!isUnlocked(n)){
           sndTick();
-          popup('🔒','امتحان مقفول','خلّصي امتحان '+(n-1)+' الأول وبعدها يفتح ده. 💪','تمام');
+          popup('🔒','Exam locked','Finish Exam '+(n-1)+' first and this one opens. 💪','OK');
           return;
         }
         var tab = tabs.filter(function(t){ return t.dataset.go === String(n); })[0];
@@ -239,7 +239,7 @@
   document.body.appendChild(modal);
   function popup(icon, title, text, btn){
     var body = modal.querySelector('#eeBoxBody');
-    body.innerHTML = '<div class="big">'+icon+'</div><h4>'+title+'</h4><p>'+text+'</p><button type="button" id="eeClose">'+(btn||'يلا بينا')+'</button>';
+    body.innerHTML = '<div class="big">'+icon+'</div><h4>'+title+'</h4><p>'+text+'</p><button type="button" id="eeClose">'+(btn||'Got it')+'</button>';
     modal.classList.add('on');
     body.querySelector('#eeClose').addEventListener('click', function(){ modal.classList.remove('on'); });
   }
@@ -261,10 +261,10 @@
     save(prog); renderMap();
     if(next <= panels.length){
       sndUnlock();
-      popup('🎉','فتحتي جزيرة جديدة!','امتحان '+next+' اتفتح. كمّلي والكأس قرب! 🏆','يلا');
+      popup('🎉','New island unlocked!','Exam '+next+' is open. Keep going, the trophy is close! 🏆','Let\'s go');
     } else {
       sndWin();
-      popup('🏆','خدتي الكأس!','خلّصتي كل الامتحانات العشرة. تحفة! 🌟','تمام');
+      popup('🏆','You won the trophy!','You finished all ten exams. Amazing! 🌟','OK');
     }
   }
   panels.forEach(function(p){
@@ -274,11 +274,11 @@
   /* ---------- surprise box every 5 correct answers ---------- */
   var correct = 0;
   var PRIZES = [
-    ['🎁','صندوق المفاجأة','إجابة صح! خدي هدية صغيرة: ٣ نجوم ⭐⭐⭐','حلو'],
-    ['🍫','صندوق المفاجأة','شوكولاتة افتراضية 😄 إجابتك صح، كمّلي!','يلا'],
-    ['💎','صندوق المفاجأة','جوهرة! ٥ إجابات صح ورا بعض. برافو! 👏','كمّلي'],
-    ['🚀','صندوق المفاجأة','صاروخ طاقة! إجاباتك صح ومرتبة. 🌟','يلا'],
-    ['🎈','صندوق المفاجأة','بالونة احتفال! كمّلي بنفس الشغل الحلو. 🎉','تمام']
+    ['🎁','Surprise box','Correct! Here is a little gift: 3 stars ⭐⭐⭐','Nice'],
+    ['🍫','Surprise box','A virtual chocolate 😄 your answer is right, keep going!','OK'],
+    ['💎','Surprise box','A gem! 5 correct answers in a row. Bravo! 👏','Keep going'],
+    ['🚀','Surprise box','Energy rocket! Your answers are right on. 🌟','OK'],
+    ['🎈','Surprise box','A party balloon! Keep up the good work. 🎉','Thanks']
   ];
   var prizeIdx = 0;
   document.addEventListener('change', function(e){
@@ -291,7 +291,7 @@
       if(correct % 5 === 0){
         var pz = PRIZES[prizeIdx % PRIZES.length]; prizeIdx++;
         sndBox();
-        popup(pz[0], pz[1], pz[2] + ' <br><small style="color:#8a7a90">(' + correct + ' إجابة صح)</small>', pz[3]);
+        popup(pz[0], pz[1], pz[2] + ' <br><small style="color:#8a7a90">(' + correct + ' correct answers)</small>', pz[3]);
       }
     }
   }, true);
@@ -299,7 +299,7 @@
   /* ---------- one-minute challenge ---------- */
   var launch = document.createElement('div');
   launch.className = 'ee-launch';
-  launch.innerHTML = '<button type="button" id="eeChal">⏱️ تحدي الدقيقة · ١٠ أسئلة</button><span style="font-weight:700;color:#8a6a3d;font-size:.9rem">١٠ أسئلة سريعة في ٦٠ ثانية</span>';
+  launch.innerHTML = '<button type="button" id="eeChal">⏱️ One-Minute Challenge · 10 questions</button><span style="font-weight:700;color:#8a6a3d;font-size:.9rem">10 quick questions in 60 seconds</span>';
   map.appendChild(launch);
 
   function allChooseQuestions(){
@@ -337,7 +337,7 @@
   document.body.appendChild(chal);
 
   function startChallenge(){
-    if(pool.length < 10){ popup('⏱️','مش كفاية أسئلة','محتاجين ١٠ أسئلة على الأقل.','تمام'); return; }
+    if(pool.length < 10){ popup('⏱️','Not enough questions','We need at least 10 questions.','OK'); return; }
     var picked = shuffle(pool.slice()).slice(0,10);
     var i = 0, score = 0, left = 60, done = false;
     var body = chal.querySelector('#eeChalBody');
@@ -347,7 +347,7 @@
       var bar = chal.querySelector('.ee-timebar i');
       if(bar) bar.style.width = Math.max(0, left/60*100) + '%';
       var lab = chal.querySelector('#eeLeft');
-      if(lab) lab.textContent = left + ' ث';
+      if(lab) lab.textContent = left + 's';
       if(left <= 5 && left > 0) sndTick();
       if(left <= 0) finish();
     }, 1000);
@@ -355,8 +355,8 @@
     function finish(){
       if(done) return; done = true;
       clearInterval(t);
-      var msg = score >= 9 ? 'وحش الإنجليزي! 🔥' : score >= 6 ? 'شغل حلو جدًا! 👏' : 'بداية كويسة، جرّبي تاني 💪';
-      body.innerHTML = '<div class="big">'+(score>=6?'🏅':'⏱️')+'</div><h4>خلصت الدقيقة!</h4><p style="font-size:1.15rem;font-weight:800;color:#752650">'+score+' من 10</p><p>'+msg+'</p><button type="button" id="eeChalAgain">جرّبي تاني</button> <button type="button" id="eeChalClose">إغلاق</button>';
+      var msg = score >= 9 ? 'English monster! 🔥' : score >= 6 ? 'Really good work! 👏' : 'Good start, try again 💪';
+      body.innerHTML = '<div class="big">'+(score>=6?'🏅':'⏱️')+'</div><h4>Time is up!</h4><p style="font-size:1.15rem;font-weight:800;color:#752650">'+score+' / 10</p><p>'+msg+'</p><button type="button" id="eeChalAgain">Try again</button> <button type="button" id="eeChalClose">Close</button>';
       sndWin();
       body.querySelector('#eeChalAgain').addEventListener('click', function(){ chal.classList.remove('on'); startChallenge(); });
       body.querySelector('#eeChalClose').addEventListener('click', function(){ chal.classList.remove('on'); });
@@ -367,8 +367,8 @@
       var q = picked[i];
       body.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-          '<span style="font-weight:800;color:#8a6a3d">سؤال '+(i+1)+' من 10</span>' +
-          '<span id="eeLeft" style="font-weight:800;color:#752650">'+left+' ث</span>' +
+          '<span style="font-weight:800;color:#8a6a3d">Question '+(i+1)+' of 10</span>' +
+          '<span id="eeLeft" style="font-weight:800;color:#752650">'+left+'s</span>' +
         '</div>' +
         '<div class="ee-timebar"><i style="width:'+Math.max(0,left/60*100)+'%"></i></div>' +
         '<p class="ee-chal-q">'+q.text+'</p>' +
