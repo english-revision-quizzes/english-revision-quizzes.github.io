@@ -92,11 +92,7 @@
     s.el.style.display=''; [...s.el.children].forEach(c=>c.style.display='');
    }
    cnt.textContent=`Question ${idx+1} of ${steps.length}`;
-   const ok=isAnswered(steps[idx]);
-   prev.disabled=idx===0; next.disabled=(idx===steps.length-1)||!ok;
-   all.disabled=!ok;
-   next.title=ok?'':'Answer this question first';
-   all.title=ok?'':'Answer this question first';
+   prev.disabled=idx===0; next.disabled=idx===steps.length-1;
    bar.scrollIntoView({block:'nearest'});
   }
   function isAnswered(s){
