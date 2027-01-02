@@ -637,7 +637,7 @@
     if(ok){
       sGood(); burst(24); say(praise());
       correctCount++;
-      if(correctCount%5===0){ var pz=PRIZES[prizeIdx%PRIZES.length]; prizeIdx++; sBox(); popup(pz[0],pz[1],pz[2]+' <br><small style="color:#8a7a90">('+correctCount+' correct answers)</small>',pz[3]); }
+      if(correctCount%5===0 && !document.querySelector('.ee-modal.on')){ var pz=PRIZES[prizeIdx%PRIZES.length]; prizeIdx++; sBox(); popup(pz[0],pz[1],pz[2]+' <br><small style="color:#8a7a90">('+correctCount+' correct answers)</small>',pz[3]); }
       var id=qid(panel,fs); if(mistakes[id]){ delete mistakes[id]; saveMist(); renderMap(); }
     }else{
       sBad();
@@ -753,7 +753,7 @@
     function finish(){
       if(done) return; done=true; clearInterval(timer);
       var msg=score>=9?'English monster! 🔥':score>=6?'Really good work! 👏':'Good start, try again 💪';
-      body.innerHTML='<div class="big">'+(score>=6?'🏅':'⏱️')+'</div><h4>Time is up!</h4><p style="font-size:1.15rem;font-weight:800;color:#752650">'+score+' / 10</p><p>'+msg+'</p>'+
+      body.innerHTML='<div class="big">'+(score>=6?'🏅':'⏱️')+'</div><h4>'+(left<=0?'Time is up!':'Challenge finished!')+'</h4><p style="font-size:1.15rem;font-weight:800;color:#752650">'+score+' / 10</p><p>'+msg+'</p>'+
         '<button type="button" id="eeChalAgain">Try again</button> <button type="button" id="eeChalClose">Close</button>';
       sWin();
       body.querySelector('#eeChalAgain').addEventListener('click',function(){ chal.classList.remove('on'); startChallenge(); });
