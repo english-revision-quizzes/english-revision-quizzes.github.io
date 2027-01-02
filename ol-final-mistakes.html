@@ -81,7 +81,7 @@ h1{color:#fff;font-size:clamp(1.5rem,4vw,2.1rem);margin:0 0 6px}
         index[panel.dataset.exam+'|'+t]={
           exam:panel.dataset.exam, text:t, key:fs.dataset.key, multi:(fs.dataset.multi==='1'),
           keys:(fs.dataset.key||'').split(','),
-          opts:[].map.call(fs.querySelectorAll('input[type=radio]'), function(inp){
+          opts:[].map.call(fs.querySelectorAll('input[type=radio],input[type=checkbox]'), function(inp){
             var lab=inp.closest('label');
             return {v:inp.value, t:(lab?lab.textContent:'').replace(/\s+/g,' ').trim()};
           })
