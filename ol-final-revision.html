@@ -641,6 +641,13 @@
       var id=qid(panel,fs); if(mistakes[id]){ delete mistakes[id]; saveMist(); renderMap(); }
     }else{
       sBad();
+      if(isMulti(fs)){
+        setTimeout(function(){
+          [].slice.call(fs.querySelectorAll('input[type=checkbox]')).forEach(function(i){ i.checked=false; });
+          fb.className='feedback'; fb.textContent='';
+          if(panel.__lock) panel.__lock();
+        }, 1400);
+      }
       var id2=qid(panel,fs);
       mistakes[id2]={exam:panel.dataset.exam, count:((mistakes[id2]&&mistakes[id2].count)||0)+1, ts:Date.now()};
       saveMist(); renderMap();
@@ -690,6 +697,7 @@
       var msg=ok?'':'Answer this question first';
       next.title=msg; all.title=msg;
     }
+    panel.__lock = lock;
     prev.addEventListener('click',function(){ if(idx>0){ idx--; show(); } });
     next.addEventListener('click',function(){ if(idx<steps.length-1){ idx++; show(); } });
     all.addEventListener('click',function(){
